@@ -22,6 +22,9 @@
 
 ## 4. Phần cài đặt (code)
 
-- Đưa code dạng listing, khớp nguyên văn với code trong repo, kèm vài con số chính.
+- Báo cáo chỉ trả lời các câu trong phần Report của đề. Không viết mục Implementation riêng, không đưa listing code nếu câu hỏi không cần.
+- Khi một câu trả lời cần trích code thì trích nguyên văn từ code trong repo.
 - Mọi số liệu và hình ảnh phải lấy từ việc chạy code thật.
+- File code của đề chỉ điền phần TODO. Mọi file tạo thêm ngoài các file sẵn có (script đo đạc, in số liệu, vẽ hình phục vụ báo cáo và đầu ra của chúng) đặt chung trong thư mục `extras/`.
+- Báo cáo không nhắc tới các file trong `extras/`. File sẵn có (code của đề, file .tex) không được import hay gọi tới chúng; hình cần cho báo cáo thì chép vào `Bao_cao/Figures_01/`.
 - Máy có cài LaTeX.

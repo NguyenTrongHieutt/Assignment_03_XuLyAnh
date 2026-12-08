@@ -15,6 +15,7 @@ def get_blurred_image(img, sigma):
     """
     # TODO: Use cv2.GaussianBlur. 
     # Hint: Set ksize to (0,0). This tells OpenCV to automatically calculate 
+    return cv2.GaussianBlur(img, (0, 0), sigmaX=sigma, sigmaY=sigma)
 
     raise NotImplementedError("get_blurred_image not implemented")
 
@@ -29,6 +30,10 @@ def compute_derivatives(img_blurred):
     # TODO: Use cv2.Sobel.
     # Hint: Use ddepth=cv2.CV_64F to allow negative values (derivatives can be negative!).
     # Use ksize=3 for the Sobel operator.
+    Lxx = cv2.Sobel(img_blurred, cv2.CV_64F, 2, 0, ksize=3)
+    Lyy = cv2.Sobel(img_blurred, cv2.CV_64F, 0, 2, ksize=3)
+    Lxy = cv2.Sobel(img_blurred, cv2.CV_64F, 1, 1, ksize=3)
+    return Lxx, Lyy, Lxy
     raise NotImplementedError("compute_derivatives not implemented")
 
 def compute_log_response(Lxx, Lyy, sigma):
@@ -36,6 +41,7 @@ def compute_log_response(Lxx, Lyy, sigma):
     Computes Scale-Normalized Laplacian of Gaussian (LoG) signature.
     """
     # TODO: Implement the LoG formula.
+    return sigma**2 * (Lxx + Lyy)
     raise NotImplementedError("compute_log_response not implemented")
 
 def compute_doh_response(Lxx, Lyy, Lxy, sigma):
@@ -43,6 +49,7 @@ def compute_doh_response(Lxx, Lyy, Lxy, sigma):
     Computes Scale-Normalized Determinant of Hessian (DoH) signature.
     """
     # TODO: Implement the DoH formula.
+    return sigma**4 * (Lxx * Lyy - Lxy**2)
     raise NotImplementedError("compute_doh_response not implemented")
 
 def visualize_blob(img_path, point, sigma_peak, output_name):
@@ -79,9 +86,9 @@ def analyze_scale_space(img_path):
     # Open your image in Paint/GIMP to find (x,y) pixel coordinates.
     # Format: (x, y) -> (Column, Row)
     points_of_interest = {
-        'Blob Center': (0, 0), # TODO: Coordinate of a panda eye
-        'Flat Region': (0, 0), # TODO: Coordinate of background
-        'Strong Edge': (0, 0)  # TODO: Coordinate of a object boundary
+        'Blob Center': (687, 282), # TODO: Coordinate of a panda eye
+        'Flat Region': (950, 100), # TODO: Coordinate of background
+        'Strong Edge': (620, 193)  # TODO: Coordinate of a object boundary
     }
     
     # Data structure to store results
@@ -99,6 +106,10 @@ def analyze_scale_space(img_path):
         
         # blurred = ...
         # Lxx, Lyy, Lxy = ...
+        blurred = get_blurred_image(img, s)
+        Lxx, Lyy, Lxy = compute_derivatives(blurred)
+        log_map = compute_log_response(Lxx, Lyy, s)
+        doh_map = compute_doh_response(Lxx, Lyy, Lxy, s)
      
         # -----------------------------------------------------------
         # TODO: Extraction
@@ -107,6 +118,9 @@ def analyze_scale_space(img_path):
         #    Use abs() to get the magnitude of the response.
         #    Append to results dictionary.
         # -----------------------------------------------------------
+        for name, (x, y) in points_of_interest.items():
+            results[name]['LoG'].append(abs(log_map[y, x]))
+            results[name]['DoH'].append(abs(doh_map[y, x]))
         pass 
 
     # -----------------------------------------------------------
@@ -127,6 +141,8 @@ def analyze_scale_space(img_path):
     
     # Placeholder:
     peak_sigma = 2.0 # should remove if you implement the blob_log_responses method
+    peak_idx = int(np.argmax(blob_log_responses))
+    peak_sigma = float(sigmas[peak_idx])
 
     print(f"Detected Peak Sigma: {peak_sigma}")
     

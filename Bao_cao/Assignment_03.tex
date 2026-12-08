@@ -1,0 +1,146 @@
+\documentclass[a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{geometry}
+\geometry{left=3cm, right=2cm, top=2cm, bottom=2cm}
+\usepackage{graphicx}
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage[table]{xcolor}
+\usepackage{fancyhdr}
+\usepackage{extramarks}
+\usepackage{lastpage}
+\captionsetup[table]{skip=4pt}
+\linespread{1.1}
+
+\pagestyle{fancy}
+\fancyhead[R]{\hmwkAuthorName}
+\fancyhead[L]{\hmwkClass: \hmwkTitle}
+\fancyfoot[L]{\lastxmark} % Bottom left footer
+\fancyfoot[C]{}           % Bottom center footer
+\fancyfoot[R]{Page\ \thepage\ of\ \pageref{LastPage}} % Bottom right footer
+
+
+\renewcommand\headrulewidth{0.4pt} % Size of the header rule
+\renewcommand\footrulewidth{0.4pt} % Size of the footer rule
+
+% \setlength\parindent{0pt} % Removes all indentation from paragraphs
+
+\definecolor{MyDarkGreen}{rgb}{0.0,0.4,0.0} % This is the color used for comments
+\definecolor{shadecolor}{gray}{0.9}
+
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+
+% Style configuration
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},   
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{magenta},
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\small,
+    breakatwhitespace=false,         
+    breaklines=true,                 
+    captionpos=b,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,                  
+    showspaces=false,                
+    showstringspaces=false,
+    showtabs=false,                  
+    tabsize=4,
+    language=Python
+}
+
+\lstset{style=mystyle}
+
+\newcommand{\perlscript}[2]{
+\begin{itemize}
+\item[]\lstinputlisting[caption=#2,label=#1]{#1.pl}
+\end{itemize}
+}
+
+\newcommand{\hmwkTitle}{Assignment 1}
+\newcommand{\hmwkClass}{INT 3404 – Image Processing}
+\newcommand{\hmwkAuthorName}{Nguyen Minh Kien - 25025070}
+
+\title{
+    \textbf{INT 3404: IMAGE PROCESSING} \\
+    \vspace{0.5cm}
+    \Large \textbf{Assignment 1: The Digital Camera Pipeline}
+}
+\author{
+    \textbf{Student Name: } Nguyen Minh Kien \\
+    \textbf{Student ID: } 25025070
+}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Introduction}
+\label{Introduction}
+
+Write a short introduction of what you have done in this assignment here.
+
+\section{Scale-Space Representation}
+\subsection{Radius Verification}
+
+Fig.~\ref{fig:blob} shows the detection. The peak $\hat{\sigma} = 27$ gives $\hat{r} = \sqrt{2}\cdot 27 \approx 38.2$\,px, and \texttt{visualize\_blob} draws a 38\,px circle. The dark eye patch covers 5110\,px, an equivalent radius of 40.3\,px, and its boundary lies 36.6 to 45.0\,px from the center (mean 40.5\,px). The circle therefore fits the eye closely. It sits about 2\,px inside the mean boundary and misses only the lower-right part, where the patch stretches toward 45\,px; it does not spill onto the white face or shrink to the pupil.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.62\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Figures_01/blob_detection.png}
+        \caption{Full image.}
+    \end{subfigure}\hfill
+    \begin{subfigure}[b]{0.3\textwidth}
+        \centering
+        \includegraphics[width=\linewidth, trim=627 378 333 222, clip]{Figures_01/blob_detection.png}
+        \caption{Crop around the eye.}
+    \end{subfigure}
+    \caption{\texttt{blob\_detection.png}: Blob Center $(687, 282)$, $\hat{\sigma} = 27$, circle radius 38\,px.}
+    \label{fig:blob}
+\end{figure}
+
+This agrees with Lindeberg's principle for scale selection, which says that the scale where a normalized derivative expression has a local maximum over scales reflects a characteristic length of the structure \cite[Sec.~4]{lindeberg1998feature}. Take an ideal dark disk of radius $R$ on a bright background (intensity 0 inside, 1 outside). At the center, the smoothed image is $L = e^{-R^2/(2\sigma^2)}$. The diffusion equation $\partial_t L = \frac{1}{2}\nabla^2 L$ with $t = \sigma^2$ \cite[Eq.~(1)]{lindeberg1998feature} then gives
+\begin{equation*}
+    \sigma^2 \nabla^2 L = \frac{R^2}{\sigma^2}\, e^{-R^2/(2\sigma^2)},
+\end{equation*}
+which is largest at $\sigma = R/\sqrt{2}$, hence $\hat{r} = \sqrt{2}\,\hat{\sigma}$. For $R = 40.3$\,px this predicts $\sigma = 28.5$, close to the measured 27; on the unit-step grid the responses at $\sigma = 26$, 27 and 28 differ by less than 0.5\%.
+
+A circle that came out clearly too small or too large would say more about the structure than about the peak. The characteristic scale is a single length that summarizes how the intensity varies around the point. It does not trace the boundary, and it equals the radius only when the structure looks like the model behind $r = \sqrt{2}\,\sigma$: a round, uniform blob on a uniform background. An elongated shape, an inner detail such as the white pupil, or another dark region inside the filter support (about $3\sigma$) shifts the peak, so a mismatch shows how far the blob departs from that model. Here the 2\,px gap stays within the spread of the boundary itself (36.6 to 45\,px), since the eye is slightly oval and contains a white pupil.
+
+\subsection{Normalization Logic}
+
+Fig.~\ref{fig:lognorm} plots both curves at the Blob Center. The un-normalized response $|L_{xx} + L_{yy}|$ is not monotonic over the whole range. It is practically zero for $\sigma \le 5$, where the filter only sees the flat black interior of the eye, rises to a maximum at $\sigma = 20$, and then decreases monotonically up to $\sigma = 49$. That maximum still fails as a scale estimate: it gives $\hat{r} = \sqrt{2}\cdot 20 \approx 28$\,px, well inside the 40\,px eye, while the normalized curve peaks at $\sigma = 27$.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{Figures_01/log_normalization.png}
+    \caption{Normalized (left) and un-normalized (right) LoG at the Blob Center.}
+    \label{fig:lognorm}
+\end{figure}
+
+The cause is that Gaussian smoothing lowers the amplitude of spatial derivatives as the scale grows, a direct consequence of the non-enhancement of local extrema \cite[Sec.~3]{lindeberg1998feature}. Under a rescaling $x' = sx$, $t' = s^2 t$, an $m$-th order derivative picks up a factor $s^m$ \cite[Eq.~(20)]{lindeberg1998feature}, so a raw second derivative carries a decay of order $\sigma^{-2}$ that is caused by the smoothing and says nothing about the image structure. For the ideal disk above,
+\begin{equation*}
+    |\nabla^2 L| = \frac{R^2}{\sigma^4}\, e^{-R^2/(2\sigma^2)}.
+\end{equation*}
+The extra $1/\sigma^2$ moves the maximum from $R/\sqrt{2}$ to $R/2$, which is 20.2\,px for $R = 40.3$\,px and matches the measured peak at $\sigma = 20$. A structure without a flat interior gives no interior peak at all: dividing Lindeberg's result for a Gaussian blob of variance $t_0$ by $t$ gives $|\nabla^2 L(0,0;t)| = 1/\big(\pi (t_0 + t)^2\big)$ \cite[Eq.~(36)]{lindeberg1998feature}, which decreases monotonically from the finest scale. Multiplying by $\sigma^2$ ($\gamma = 1$ in the $\gamma$-normalized derivative $\partial_\xi = t^{\gamma/2}\partial_x$) makes the operator dimensionless \cite[Sec.~3]{lindeberg1998feature}. A pattern scaled by $s$ then gives the same response at scale $s\sigma$, and its maximum over scales moves in proportion to its size \cite[Sec.~4.1]{lindeberg1998feature}.
+
+
+\section{Statement of AI Usage}
+You are allowed to use AI to complete this assignment. However, AI should only be used as guidance, and any knowledge obtained from AI must be verified (i.e., check the reference sources that the AI used to answer your questions). In this section, you should state any usage of AI in your assignment, including code implementation, question explanations, or answers.
+
+\bibliographystyle{IEEEtran}
+\bibliography{reference_01}
+\end{document}
