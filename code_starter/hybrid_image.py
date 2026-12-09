@@ -26,6 +26,7 @@ def apply_fourier(image):
     Returns: Complex 2D array.
     """
     # TODO: Implement this
+    return np.fft.fftshift(np.fft.fft2(image))
     return None
 
 def apply_inverse_fourier(freq_img):
@@ -36,6 +37,7 @@ def apply_inverse_fourier(freq_img):
     Returns: Real 2D array.
     """
     # TODO: Implement this
+    return np.real(np.fft.ifft2(np.fft.ifftshift(freq_img)))
     return None
 
 # ==========================================
@@ -60,6 +62,12 @@ def make_gaussian_filter(shape, sigma, high_pass=False):
     # 2. Calculate squared Euclidean distance: dist_sq = x^2 + y^2
     # 3. Compute Gaussian: exp(-dist_sq / (2 * sigma^2))
     # 4. If high_pass is True, return 1 - result.
+    xx, yy = np.meshgrid(np.arange(cols) - cols // 2, np.arange(rows) - rows // 2)
+    dist_sq = xx**2 + yy**2
+    result = np.exp(-dist_sq / (2 * sigma**2))
+    if high_pass:
+        return 1 - result
+    return result
     
     return np.zeros(shape) # Just for placeholder, you need to change this
 
@@ -86,16 +94,25 @@ def create_hybrid_image(img_A, img_B, sigma_A, sigma_B):
     
     # 2. Generate Filters
     # TODO: Use make_gaussian_filter to create 'filter_low' and 'filter_high'
+    filter_low = make_gaussian_filter(img_A.shape, sigma_A)
+    filter_high = make_gaussian_filter(img_B.shape, sigma_B, high_pass=True)
     
     # 3. Apply Filters (Element-wise multiplication)
     # TODO: F_A_filtered = ...
+    F_A_filtered = F_A * filter_low
     # TODO: F_B_filtered = ...
+    F_B_filtered = F_B * filter_high
     
     # 4. Combine Spectra
     # TODO: F_hybrid = ...
+    F_hybrid = F_A_filtered + F_B_filtered
     
     # 5. Reconstruct to Spatial Domain
     # TODO: Use apply_inverse_fourier to get the 3 return images
+    hybrid_image = apply_inverse_fourier(F_hybrid)
+    low_freq_img = apply_inverse_fourier(F_A_filtered)
+    high_freq_img = apply_inverse_fourier(F_B_filtered)
+    return hybrid_image, low_freq_img, high_freq_img
     
     return np.zeros_like(img_A), np.zeros_like(img_A), np.zeros_like(img_A) # Placeholder
 

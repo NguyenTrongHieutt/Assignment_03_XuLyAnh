@@ -194,6 +194,52 @@ Fig.~\ref{fig:depth} and Table~\ref{tab:depth} compare depths. The number of lev
     \end{tabular}
 \end{table}
 
+\section{Fourier Transform and Hybrid Images}
+\subsection{The Spectrum}
+
+Fig.~\ref{fig:spectrum} is \texttt{fourier\_analysis.png}, the figure that \texttt{hybrid\_image.py} draws for $\sigma_{low} = 15$ and $\sigma_{high} = 20$, with the center of each spectrum enlarged below it. The spectra show $\log(1+|F(u,v)|)$ of $1024 \times 1024$ images, so one DFT sample is one cycle per image. Over the full range the three spectra look alike, because in both inputs the energy is concentrated near the center and falls off with frequency. They differ in the central region (white boxes). The table in the figure gives the mean difference in log magnitude. Up to 10 cycles/image the hybrid spectrum follows spectrum A (difference at most 0.14, against 0.76 to 1.05 from B). Beyond 40 cycles/image it follows B (0.05 or less), and the faint streaks of spectrum A are gone.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Figures_01/fourier_analysis_annotated.png}
+    \caption{Top two rows: \texttt{fourier\_analysis.png} from \texttt{hybrid\_image.py}, with white boxes on the central $128 \times 128$ samples of each spectrum. Below: these regions enlarged in the same color range, with the half-gain circles of the low-pass (cyan, 17.7 cycles/image) and high-pass (green, 23.5 cycles/image) filters. Table: smallest and largest mean absolute difference of the log spectra over rings up to 10 and beyond 40 cycles/image.}
+    \label{fig:spectrum}
+\end{figure}
+
+\subsection{Intermediate Results}
+
+Fig.~\ref{fig:components} shows the two filtered images after the inverse DFT. The low-passed baby face keeps the head outline, the ears, the eyebrows and the eyes as dark blobs, but the eyelashes and the outlines of the eyes and the mouth are blurred away. The high-passed sloth keeps the fur strands, the whiskers and the outlines of the eyes, the nose and the mouth. It loses its large uniform areas: the inside of the dark eyes and the light patches of fur end up at the same mid gray. The high-passed image has zero mean and negative values, so \texttt{hybrid\_image.py} saves it with an offset of 0.5.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Figures_01/low_pass_component.png}
+        \caption{Low-passed A, $\sigma_{low} = 15$}
+    \end{subfigure}
+    \hspace{0.04\textwidth}
+    \begin{subfigure}[b]{0.4\textwidth}
+        \centering
+        \includegraphics[width=\linewidth]{Figures_01/high_pass_component.png}
+        \caption{High-passed B $+\,0.5$, $\sigma_{high} = 20$}
+    \end{subfigure}
+    \caption{\texttt{low\_pass\_component.png} and \texttt{high\_pass\_component.png}, reconstructed in the spatial domain.}
+    \label{fig:components}
+\end{figure}
+
+\subsection{Parameter Tuning}
+
+I keep the values in the starter code, $\sigma_{low} = 15$ and $\sigma_{high} = 20$. Oliva et al. define the cut-off of each filter as the frequency where its amplitude gain is 1/2 \cite[p.~528]{oliva2006hybrid}. For $\exp(-D^2/2\sigma^2)$ this happens at $D = \sigma\sqrt{2\ln 2} \approx 1.18\sigma$. The low-pass cut-off is therefore 17.7 cycles/image and the high-pass cut-off 23.5 cycles/image, close to the 16 and 24 cycles/image used in the example of their Fig.~2 \cite[Fig.~2]{oliva2006hybrid}. Because the low cut-off lies below the high one, the two filters overlap little: at 23.5 cycles/image the low-pass gain has dropped to 0.29, and at 17.7 cycles/image the high-pass gain is only 0.32. In the first row of Fig.~\ref{fig:tuning} the full-size image shows the sloth, with the baby face only a faint blur behind it. Shrunk to 64 pixels, the same image shows the baby face with its ears and eyebrows.
+
+The other two rows of Fig.~\ref{fig:tuning} show poor choices. With $\sigma_{low} = 60$ the low-pass cut-off moves to 70.6 cycles/image, above the high-pass one, and both images pass the band between 23.5 and 70.6 cycles/image. The baby's eyelashes, eyebrows and iris rings stay sharp and sit on top of the sloth up close: each eye has two contours and the lashes cross the fur, so the image shows both faces at once. Oliva et al. show the same failure in their Fig.~5a, where a strong overlap between the filters leaves ``not a clean transition between the two faces'' \cite[p.~529]{oliva2006hybrid}. With $\sigma_{high} = 4$ the overlap is on the other side. The high-pass cut-off drops to 4.7 cycles/image, so the sloth keeps its coarse layout: the dark ring of fur, the light patches above the eyes and the dark nose. These large blobs survive shrinking, and from far away the image still reads as a sloth, with the baby face left only as faint ears. In both cases the image that should be hidden still has organized structure in the band the viewer sees, whereas the illusion needs that image to be perceived as noise or to blend into the dominant band \cite[p.~529]{oliva2006hybrid}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{Figures_01/sigma_tuning.png}
+    \caption{Hybrids with the chosen $\sigma$ (top) and two poor choices. Left: full image. Middle: detail around the left eye ($x \in [130, 513]$, $y \in [320, 703]$). Right: the image shrunk to $64 \times 64$ px and enlarged again, which keeps only frequencies below about 32 cycles/image and simulates a far viewing distance.}
+    \label{fig:tuning}
+\end{figure}
+
 \section{Statement of AI Usage}
 You are allowed to use AI to complete this assignment. However, AI should only be used as guidance, and any knowledge obtained from AI must be verified (i.e., check the reference sources that the AI used to answer your questions). In this section, you should state any usage of AI in your assignment, including code implementation, question explanations, or answers.
 
