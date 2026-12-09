@@ -16,6 +16,8 @@ def generate_gaussian_pyramid(img, levels):
     pyramid = [img]
     # TODO: Loop 'levels' times.
     # apply cv2.pyrDown to the last image in the list.
+    for _ in range(levels):
+        pyramid.append(cv2.pyrDown(pyramid[-1]))
     
     return pyramid
 
@@ -30,10 +32,15 @@ def generate_laplacian_pyramid(gaussian_pyramid):
 
     # TODO: Compute Laplacian levels L0 to L_{n-1}
     # Formula: Li = Gi - Upsample(G_{i+1})
+    for i in range(num_levels - 1):
+        h, w = gaussian_pyramid[i].shape[:2]
+        expanded = cv2.pyrUp(gaussian_pyramid[i + 1], dstsize=(w, h))  # size-match to Gi
+        laplacian_pyramid.append(gaussian_pyramid[i] - expanded)
     
 
     # TODO: The last level of Laplacian is just the last level of Gaussian
     # Ln = Gn
+    laplacian_pyramid.append(gaussian_pyramid[-1])
     
     return laplacian_pyramid
 
@@ -50,6 +57,9 @@ def collapse_pyramid(laplacian_pyramid):
 
     # TODO: Loop backwards from len(pyramid)-2 down to 0
     # Formula: Gi = Li + Upsample(G_{i+1})
+    for i in range(len(laplacian_pyramid) - 2, -1, -1):
+        h, w = laplacian_pyramid[i].shape[:2]
+        current_img = laplacian_pyramid[i] + cv2.pyrUp(current_img, dstsize=(w, h))
 
     return current_img
 
@@ -64,12 +74,16 @@ def blend_pyramids(lap_A, lap_B, mask_pyramid):
     # For each level:
     #    Compute the weighted sum.
     #    Append to blended_pyramid.
+    for LA, LB, GM in zip(lap_A, lap_B, mask_pyramid):
+        blended_pyramid.append(GM * LA + (1 - GM) * LB)
     
     return blended_pyramid
 
 def run_pyramid_blending():
     A = cv2.imread('apple.jpg')
     B = cv2.imread('orange.jpg')
+    if A is None: A = cv2.imread('../data/part_2/apple.png')  # data is shipped as PNG in data/part_2
+    if B is None: B = cv2.imread('../data/part_2/orange.png')
 
     A = cv2.resize(A, (512, 512)).astype(np.float32) / 255.0
     B = cv2.resize(B, (512, 512)).astype(np.float32) / 255.0

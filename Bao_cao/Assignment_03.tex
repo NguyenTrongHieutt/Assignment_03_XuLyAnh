@@ -137,6 +137,62 @@ The cause is that Gaussian smoothing lowers the amplitude of spatial derivatives
 \end{equation*}
 The extra $1/\sigma^2$ moves the maximum from $R/\sqrt{2}$ to $R/2$, which is 20.2\,px for $R = 40.3$\,px and matches the measured peak at $\sigma = 20$. A structure without a flat interior gives no interior peak at all: dividing Lindeberg's result for a Gaussian blob of variance $t_0$ by $t$ gives $|\nabla^2 L(0,0;t)| = 1/\big(\pi (t_0 + t)^2\big)$ \cite[Eq.~(36)]{lindeberg1998feature}, which decreases monotonically from the finest scale. Multiplying by $\sigma^2$ ($\gamma = 1$ in the $\gamma$-normalized derivative $\partial_\xi = t^{\gamma/2}\partial_x$) makes the operator dimensionless \cite[Sec.~3]{lindeberg1998feature}. A pattern scaled by $s$ then gives the same response at scale $s\sigma$, and its maximum over scales moves in proportion to its size \cite[Sec.~4.1]{lindeberg1998feature}.
 
+\section{Image Pyramids}
+\subsection{Visual Comparison}
+
+Fig.~\ref{fig:pyrblend} shows the output of \texttt{run\_pyramid\_blending} with \texttt{levels = 6}. On the left, the naive cut-and-paste joins the two halves along a sharp vertical line through the fruit. On the right, the pyramid blend changes the apple's red into the orange's color gradually across the middle of the fruit, and the stem, the leaf and the peel texture keep their detail.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth, trim=101 56 79 45, clip]{Figures_01/pyramid_blend.png}
+    \caption{\texttt{pyramid\_blend.png}: naive cut-and-paste (left) and pyramid blending with 6 levels (right).}
+    \label{fig:pyrblend}
+\end{figure}
+
+\subsection{Seam Analysis}
+
+Fig.~\ref{fig:seamzoom} zooms into a $128 \times 128$ window centered on the seam. In the rows where both fruits cover the seam (rows 167 to 414), the cut-and-paste result changes by 61.5 gray levels on average between the two columns at the seam, compared with 2.9 between neighboring columns inside the apple. The pyramid blend reduces this jump to 7.6. Its color changes over a band about 131\,px wide, yet the apple's speckles stop at the seam and the orange's dimples start there, and the two textures do not overlap.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{Figures_01/seam_zoom.png}
+    \caption{Seam region ($x \in [192, 319]$, $y \in [226, 353]$) of the cut-and-paste result (left) and the 6-level pyramid blend (right). Ticks above and below each panel mark the seam.}
+    \label{fig:seamzoom}
+\end{figure}
+
+A single weighted average cannot give both results. Burt and Adelson show that a transition zone that is narrow compared with the image features leaves a visible step, and a wide one makes features of both images appear superimposed, ``as in a photographic double exposure'' \cite[p.~219]{burt1983multiresolution}. When an image contains both large and small features, no single width meets both requirements \cite[p.~220]{burt1983multiresolution}. The Laplacian pyramid avoids this choice: it splits each image into band-pass components and blends each band with the matching level of the mask's Gaussian pyramid. At level $l$ the mask's transition is three level-$l$ sample intervals wide, so it is proportional to $2^l$ pixels \cite[p.~224]{burt1983multiresolution}. Coarse color is mixed over a wide zone while fine texture switches within a few pixels. The seam disappears without the ghosting (doubled features) that a wide single-scale feather creates \cite[Fig.~3]{burt1983multiresolution}.
+
+\subsection{Effect of Pyramid Depth}
+
+Fig.~\ref{fig:depth} and Table~\ref{tab:depth} compare depths. The number of levels trades a visible seam against color mixed far from it. With \texttt{levels = 1} or 2 the color step is still clearly visible, with a jump of 19.8 and 11.6 at the seam. The top level $G_N$ keeps every frequency below its band and is blended with a mask whose transition is about $3 \cdot 2^N$ pixels wide \cite[p.~224]{burt1983multiresolution}. With one or two levels, the whole red-to-orange difference, which is the lowest frequency in the pair, is squeezed into 4 to 8\,px. A transition that narrow compared with the largest features leaves a visible edge \cite[p.~220]{burt1983multiresolution}. Each extra level roughly doubles the mixed width (4, 8, 18, 36, 70, 131\,px). The jump falls quickly up to four levels (8.0) and then hardly changes (7.6 from six levels on), because what remains is the level-0 texture, which is meant to switch sharply. After that, more levels only widen the color mixing: 212\,px at seven levels and 375\,px at eight. That is wider than the fruit, whose overlap with the seam spans 248 rows, so color from each half spreads over the whole fruit. Burt and Adelson's rule is that the transition should be comparable to the wavelength of the lowest prominent frequency \cite[p.~220]{burt1983multiresolution}. For a fruit about 250\,px in size, the largest $N$ whose transition $3 \cdot 2^N$ still fits inside the fruit is 6, the value in the starter code ($3 \cdot 2^6 = 192$\,px, while $3 \cdot 2^7 = 384$\,px).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\textwidth]{Figures_01/pyramid_depth.png}
+    \caption{Pyramid blending with \texttt{levels} = 1, 2 and 6: full image (top) and the seam region of Fig.~\ref{fig:seamzoom} (bottom).}
+    \label{fig:depth}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Seam jump: mean change between the two columns at the seam over rows 167 to 414, in 8-bit gray levels. Mixed width: width of the band where the result differs from the source halves by more than 5 gray levels on average.}
+    \label{tab:depth}
+    \begin{tabular}{lrr}
+        \hline
+        Method & Seam jump & Mixed width (px) \\
+        \hline
+        Cut-and-paste & 61.5 & 0 \\
+        \texttt{levels} = 1 & 19.8 & 4 \\
+        \texttt{levels} = 2 & 11.6 & 8 \\
+        \texttt{levels} = 3 & 8.9 & 18 \\
+        \texttt{levels} = 4 & 8.0 & 36 \\
+        \texttt{levels} = 5 & 7.7 & 70 \\
+        \texttt{levels} = 6 & 7.6 & 131 \\
+        \texttt{levels} = 7 & 7.6 & 212 \\
+        \texttt{levels} = 8 & 7.6 & 375 \\
+        \hline
+    \end{tabular}
+\end{table}
 
 \section{Statement of AI Usage}
 You are allowed to use AI to complete this assignment. However, AI should only be used as guidance, and any knowledge obtained from AI must be verified (i.e., check the reference sources that the AI used to answer your questions). In this section, you should state any usage of AI in your assignment, including code implementation, question explanations, or answers.
